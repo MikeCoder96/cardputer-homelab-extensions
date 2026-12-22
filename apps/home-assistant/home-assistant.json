@@ -1,0 +1,26 @@
+{
+  "name": "HOME ASSISTANT",
+  "shortcut": "h",
+  "order": 70,
+  "color": "#18BCF2",
+  "icon": "home",
+  "base_url": "http://192.168.1.30:8123",
+  "headers": {
+    "Authorization": "Bearer {token}"
+  },
+  "settings": [
+    { "key": "token", "label": "Access token", "secret": true }
+  ],
+  "requests": {
+    "api": "/api/",
+    "temperature": "/api/states/sensor.living_room_temperature",
+    "humidity": "/api/states/sensor.living_room_humidity",
+    "power": "/api/states/sensor.house_power"
+  },
+  "status": { "request": "api", "value": "message", "online": ["API running."] },
+  "widgets": [
+    { "type": "pair", "label": "LIVING ROOM", "request": "temperature", "value": "state", "format": "temperature" },
+    { "type": "pair", "label": "HUMIDITY", "request": "humidity", "value": "state", "format": "number", "unit": " %" },
+    { "type": "metric", "label": "POWER", "request": "power", "value": "state", "max": 5000, "format": "number", "unit": " W" }
+  ]
+}

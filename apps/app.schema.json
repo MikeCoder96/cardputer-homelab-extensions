@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/cardputer-homelab/apps/app.schema.json",
+  "title": "Cardputer Homelab file app",
+  "description": "Read-only dashboard loaded from /apps/*.json at boot. Limits mirror src/extensions/file_apps/file_apps.cpp. Run tools/validate_app.py for checks this schema cannot express.",
+  "type": "object",
+  "required": ["name", "base_url", "requests"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "description": "Carousel and header title. Uppercase and at most 14 characters fits best."
+    },
+    "shortcut": {
+      "type": "string",
+      "pattern": "^[a-z0-9]$",
+      "not": { "enum": ["p", "o", "m", "n", "l", "f", "s", "b", "r"] },
+      "description": "Home-screen key. p o m n l f s are built-in services; b and r are navigation keys."
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 999,
+      "default": 100,
+      "description": "Carousel position, lowest first. Built-ins use 10 (Proxmox), 20 (OPNsense), 30 (OpenMediaVault), 40 (NUT), 50 (LED strip), 55 (Lab fan); Settings is 1000."
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "Accent color."
+    },
+    "icon": {
+      "enum": ["server", "shield", "media", "home", "database", "chart", "globe"],
+      "description": "Built-in icon. Omit to show the first letter of the name."
+    },
+    "logo": {
+      "type": "string",
+      "pattern": "^[^/]+\\.png$",
+      "description": "PNG file next to the app file, 64x64, at most 12 KB. Overrides icon."
+    },
+    "base_url": {
+      "type": "string",
+      "pattern": "^https?://[^/]+(/.*)?$",
+      "description": "Service root without a trailing path, for example http://192.168.1.10:8080. HTTPS certificates are not verified."
+    },
+    "headers": {
+      "type": "object",
+      "maxProperties": 4,
+      "additionalProperties": { "type": "string" },
+      "description": "Request headers. Put credentials in settings and reference them as {key}."
+    },
+    "basic_auth": {
+      "type": "object",
+      "required": ["username", "password"],
+      "additionalProperties": false,
+      "properties": {
+        "username": { "type": "string" },
+        "password": { "type": "string" }
+      }
+    },
+    "settings": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["key"],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "type": "string", "pattern": "^[A-Za-z0-9_]{1,15}$" },
+          "label": { "type": "string", "maxLength": 20 },
+          "secret": { "type": "boolean" },
+          "default": { "type": "string" }
+        }
+      }
+    },
+    "requests": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 4,
+      "additionalProperties": { "type": "string", "pattern": "^/" },
+      "description": "Named GET paths appended to base_url. {key} placeholders are replaced with setting values."
+    },
+    "status": {
+      "type": "object",
+      "required": ["value", "online"],
+      "additionalProperties": false,
+      "properties": {
+        "request": { "type": "string" },
+        "value": { "$ref": "#/$defs/path" },
+        "online": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": { "type": ["string", "number", "boolean"] },
+          "description": "Values that mean online. Compared case-insensitively as text; true matches a JSON true."
+        }
+      }
+    },
+    "gauge": {
+      "allOf": [{ "$ref": "#/$defs/value" }],
+      "properties": {
+        "max": { "$ref": "#/$defs/max" },
+        "color": { "$ref": "#/properties/color" }
+      },
+      "unevaluatedProperties": false
+    },
+    "widgets": {
+      "type": "array",
+      "maxItems": 8,
+      "items": { "$ref": "#/$defs/widget" }
+    },
+    "list": {
+      "type": "object",
+      "required": ["items"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string", "maxLength": 16 },
+        "request": { "type": "string" },
+        "items": { "$ref": "#/$defs/path" },
+        "name": { "$ref": "#/$defs/path" },
+        "detail": { "$ref": "#/$defs/path" },
+        "state": { "$ref": "#/$defs/path" }
+      }
+    }
+  },
+  "$defs": {
+    "path": {
+      "type": "string",
+      "pattern": "^$|^[^.]+(\\.[^.]+)*$",
+      "description": "Dot-separated keys and array indices into the response, for example data.0.status. Empty string is the whole response. Arrays and objects yield their element count."
+    },
+    "format": {
+      "enum": ["text", "number", "count", "bytes", "percent", "duration", "temperature"]
+    },
+    "max": {
+      "oneOf": [
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "$ref": "#/$defs/path" }
+      ],
+      "description": "Full-scale value: a number (default 100) or a path in the same request."
+    },
+    "value": {
+      "type": "object",
+      "required": ["value"],
+      "properties": {
+        "label": { "type": "string", "maxLength": 14 },
+        "request": { "type": "string" },
+        "value": { "$ref": "#/$defs/path" },
+        "format": { "$ref": "#/$defs/format" },
+        "unit": { "type": "string", "maxLength": 4 }
+      }
+    },
+    "widget": {
+      "type": "object",
+      "required": ["type"],
+      "oneOf": [
+        {
+          "properties": {
+            "type": { "const": "pair" },
+            "label": true, "request": true, "value": true, "format": true, "unit": true
+          },
+          "allOf": [{ "$ref": "#/$defs/value" }],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "text" },
+            "label": true, "request": true, "value": true, "format": true, "unit": true
+          },
+          "allOf": [{ "$ref": "#/$defs/value" }],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "metric" },
+            "label": true, "request": true, "value": true, "format": true, "unit": true,
+            "max": { "$ref": "#/$defs/max" },
+            "color": { "$ref": "#/properties/color" }
+          },
+          "allOf": [{ "$ref": "#/$defs/value" }],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "tiles" },
+            "color": { "$ref": "#/properties/color" },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 3,
+              "items": {
+                "allOf": [{ "$ref": "#/$defs/value" }],
+                "properties": {
+                  "label": true, "request": true, "value": true, "format": true, "unit": true
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["items"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,187 @@
+#include "extensions/@ID@/@ID@_extension.h"
+
+#include <Preferences.h>
+#include <WiFi.h>
+
+#include "extensions/extension_config.h"
+#include "extensions/framework/extension_registry.h"
+#include "ui/ui.h"
+
+// A starter extension: it checks whether a TCP port answers and shows the latency. Replace the
+// body of refresh() and draw() with your service; keep the structure.
+namespace @ID@_extension {
+namespace {
+
+using ui::color::kMuted;
+using ui::color::kText;
+
+constexpr uint16_t kAccent = ui::rgb(0, 160, 255);
+constexpr unsigned long kTimeoutMs = 2000;
+// Each extension keeps its settings in its own Preferences namespace.
+constexpr const char* kNamespace = "@ID@";
+
+String host;
+uint16_t port = 80;
+bool checked = false;
+bool online = false;
+unsigned long latency_ms = 0;
+String error;
+
+// ---------------------------------------------------------------- settings
+
+void load_configuration() {
+    Preferences preferences;
+    if (preferences.begin(kNamespace, true)) {
+        host = preferences.getString("host", host);
+        port = preferences.getUShort("port", port);
+        preferences.end();
+    }
+}
+
+void read_host(String& value) {
+    load_configuration();
+    value = host;
+}
+
+void write_host(const String& value) {
+    host = value;
+    Preferences preferences;
+    if (preferences.begin(kNamespace, false)) {
+        preferences.putString("host", value);
+        preferences.end();
+    }
+}
+
+void read_port(String& value) {
+    load_configuration();
+    value = String(port);
+}
+
+void write_port(const String& value) {
+    // Validate before storing.
+    port = static_cast<uint16_t>(constrain(value.toInt(), 1, 65535));
+    Preferences preferences;
+    if (preferences.begin(kNamespace, false)) {
+        preferences.putUShort("port", port);
+        preferences.end();
+    }
+}
+
+size_t settings_provider(ExtensionSettingField* fields, size_t capacity) {
+    if (capacity < 2) {
+        return 0;
+    }
+    fields[0] = {"@NAME@", "Host", false, false, read_host, write_host};
+    fields[1] = {"@NAME@", "Port", false, false, read_port, write_port};
+    return 2;
+}
+
+// ---------------------------------------------------------------- data
+
+bool refresh() {
+    load_configuration();
+    checked = true;
+    online = false;
+    error = "";
+    if (WiFi.status() != WL_CONNECTED) {
+        error = "WiFi disconnected";
+        return false;
+    }
+    if (host.isEmpty()) {
+        error = "Set the host in Settings.";
+        return false;
+    }
+    WiFiClient client;
+    const unsigned long started = millis();
+    if (!client.connect(host.c_str(), port, kTimeoutMs)) {
+        error = "Cannot reach " + host + ":" + String(port);
+        return false;
+    }
+    latency_ms = millis() - started;
+    client.stop();
+    online = true;
+    return true;
+}
+
+// ---------------------------------------------------------------- screens
+
+void draw() {
+    ui::clear();
+    ui::header("@NAME@", kAccent);
+    if (!error.isEmpty()) {
+        ui::header_pill("ERROR", ui::color::kBad);
+        ui::message("Unavailable", error, ui::color::kBad);
+    } else {
+        ui::header_pill("ONLINE", ui::color::kGood);
+        ui::card(ui::kMargin, ui::kContentTop + 4, ui::kWidth - 2 * ui::kMargin, 60);
+        ui::text(ui::fit(host + ":" + String(port), 200, ui::font_body()), 16, 50,
+                 ui::font_body(), kText);
+        ui::text("LATENCY", 16, 72, ui::font_small(), kMuted);
+        ui::text(String(latency_ms) + " ms", ui::kWidth - 16, 72, ui::font_body(), kText,
+                 ui::Datum::middle_right);
+    }
+    static const ui::Hint hints[] = {{"R", "Refresh"}, {"ESC", "Home"}};
+    ui::footer(hints);
+    ui::present();
+}
+
+// 64x64 logo for the carousel card, drawn inside the box whose top-left is (x, y).
+void draw_logo(lgfx::LovyanGFX& gfx, int32_t x, int32_t y) {
+    gfx.fillRoundRect(x + 8, y + 8, 48, 48, 10, kAccent);
+    gfx.fillRoundRect(x + 14, y + 14, 36, 36, 6, ui::color::kBackground);
+    gfx.fillCircle(x + 32, y + 32, 8, kAccent);
+}
+
+ServiceStatus status() {
+    return network_service_status(checked, online);
+}
+
+// Runs once on a background task after Wi-Fi connects: warm the cache. It must not draw.
+void initialize() {
+    refresh();
+}
+
+// The user opened the extension: refresh only if there is nothing usable yet.
+void open() {
+    if (!online) {
+        ui::loading("@NAME@", kAccent, "Checking...");
+        refresh();
+    }
+}
+
+// Return true when the key was consumed; the host then redraws. Esc is handled by the host.
+bool handle_key(char key) {
+    if (key == 'r') {
+        ui::loading("@NAME@", kAccent, "Checking...");
+        refresh();
+        return true;
+    }
+    return false;
+}
+
+// Called every Home-refresh interval while the screen is open; true redraws.
+bool tick() {
+    refresh();
+    return true;
+}
+
+}  // namespace
+
+const ServiceExtension extension = {
+    "@NAME@",
+    '@SHORTCUT@',
+    kAccent,
+    status,
+    draw_logo,
+    initialize,
+    open,
+    draw,
+    handle_key,
+    settings_provider,
+    tick,
+};
+
+// The second argument is the carousel position; built-ins use 10 to 55 and Settings 1000.
+HOMELAB_REGISTER_EXTENSION(extension, @ORDER@)
+
+}  // namespace @ID@_extension

@@ -1,0 +1,9 @@
+#pragma once
+
+#include "extensions/framework/service_extension.h"
+
+namespace @ID@_extension {
+
+extern const ServiceExtension extension;
+
+}  // namespace @ID@_extension

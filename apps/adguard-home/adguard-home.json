@@ -1,0 +1,31 @@
+{
+  "name": "ADGUARD",
+  "shortcut": "a",
+  "order": 50,
+  "color": "#68BC71",
+  "icon": "shield",
+  "base_url": "http://192.168.1.2",
+  "basic_auth": { "username": "{user}", "password": "{password}" },
+  "settings": [
+    { "key": "user", "label": "Username" },
+    { "key": "password", "label": "Password", "secret": true }
+  ],
+  "requests": {
+    "status": "/control/status",
+    "stats": "/control/stats"
+  },
+  "status": { "request": "status", "value": "running", "online": [true] },
+  "gauge": {
+    "label": "BLOCKED",
+    "request": "stats",
+    "value": "num_blocked_filtering",
+    "max": "num_dns_queries",
+    "format": "count"
+  },
+  "widgets": [
+    { "type": "pair", "label": "QUERIES", "request": "stats", "value": "num_dns_queries", "format": "count" },
+    { "type": "pair", "label": "BLOCKED", "request": "stats", "value": "num_blocked_filtering", "format": "count" },
+    { "type": "pair", "label": "VERSION", "request": "status", "value": "version" },
+    { "type": "pair", "label": "FILTERING", "request": "status", "value": "protection_enabled" }
+  ]
+}

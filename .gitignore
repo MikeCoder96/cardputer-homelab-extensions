@@ -1,0 +1,10 @@
+.DS_Store
+.pio/
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+*.log
+
+# Local credentials must never be committed
+secrets.h

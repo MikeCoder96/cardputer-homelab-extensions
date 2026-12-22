@@ -1,0 +1,39 @@
+{
+  "name": "JELLYFIN",
+  "shortcut": "j",
+  "order": 60,
+  "color": "#AA5CC3",
+  "icon": "media",
+  "base_url": "http://192.168.1.40:8096",
+  "headers": {
+    "X-Emby-Token": "{api_key}"
+  },
+  "settings": [
+    { "key": "api_key", "label": "API key", "secret": true }
+  ],
+  "requests": {
+    "info": "/System/Info/Public",
+    "counts": "/Items/Counts",
+    "sessions": "/Sessions?activeWithinSeconds=600"
+  },
+  "status": { "request": "info", "value": "StartupWizardCompleted", "online": [true] },
+  "widgets": [
+    { "type": "pair", "label": "SERVER", "request": "info", "value": "ServerName" },
+    { "type": "pair", "label": "VERSION", "request": "info", "value": "Version" },
+    {
+      "type": "tiles",
+      "items": [
+        { "label": "MOVIES", "request": "counts", "value": "MovieCount", "format": "count" },
+        { "label": "SERIES", "request": "counts", "value": "SeriesCount", "format": "count" },
+        { "label": "ACTIVE", "request": "sessions", "value": "", "format": "count" }
+      ]
+    }
+  ],
+  "list": {
+    "title": "SESSIONS",
+    "request": "sessions",
+    "items": "",
+    "name": "UserName",
+    "detail": "Client"
+  }
+}

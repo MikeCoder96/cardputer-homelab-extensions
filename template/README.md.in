@@ -1,0 +1,51 @@
+# @NAME@
+
+<!-- One sentence: what this extension does. -->
+
+| | |
+| --- | --- |
+| Carousel | @NAME@ |
+| Shortcut | `@SHORTCUT@` |
+| Order | @ORDER@ |
+| Kind | Service extension |
+
+## What it shows
+
+<!-- Each screen and what is on it. -->
+
+## Actions
+
+<!-- Anything that changes state, and the confirmation it asks for. "None" if read-only. -->
+
+## Requirements
+
+<!-- What must exist on the service side: API tokens, permissions, versions, the exact endpoints. -->
+
+## Configuration
+
+Settings fields on the device (stored in the `@ID@` Preferences namespace):
+
+| Category | Field | Notes |
+| --- | --- | --- |
+| @NAME@ | Host | Name or IP address |
+| @NAME@ | Port | 1-65535 |
+
+## Keys
+
+| Key | Action |
+| --- | --- |
+| `R` | Refresh |
+| Esc | Home |
+
+## Troubleshooting
+
+| Shown | Cause |
+| --- | --- |
+| `Set the host in Settings.` | No host saved yet |
+| `Cannot reach <host>:<port>` | The port did not answer within 2 s |
+| `WiFi disconnected` | The Cardputer is offline |
+
+## Source
+
+- `@ID@_extension.h`
+- `@ID@_extension.cpp`
